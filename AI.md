@@ -47677,7 +47677,7 @@ All images MUST carry these labels — applied at build time by CI (workflow `la
 | `org.opencontainers.image.revision` | `${COMMIT_ID}` (ARG) |
 | `org.opencontainers.image.url` | `{PLATFORM_REPO_URL}` |
 | `org.opencontainers.image.source` | `{PLATFORM_REPO_URL}` |
-| `org.opencontainers.image.documentation` | `{PLATFORM_REPO_URL}` |
+| `org.opencontainers.image.documentation` | `{docs_url}` (never the repository root: that is `url` and `source`) |
 | `org.opencontainers.image.vcs-type` | `Git` |
 | `com.github.containers.toolbox` | `false` |
 
@@ -50350,7 +50350,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50367,7 +50367,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50461,7 +50461,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50478,7 +50478,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50648,7 +50648,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -50665,7 +50665,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/tree/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51724,7 +51724,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51741,7 +51741,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51842,7 +51842,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -51859,7 +51859,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -52035,7 +52035,7 @@ jobs:
             org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             org.opencontainers.image.licenses=MIT
             maintainer={maintainer_name} <{maintainer_email}>
             org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -52052,7 +52052,7 @@ jobs:
             manifest:org.opencontainers.image.revision=${{ env.COMMIT_ID }}
             manifest:org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
             manifest:org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
-            manifest:org.opencontainers.image.documentation=${{ github.server_url }}/${{ github.repository }}
+            manifest:org.opencontainers.image.documentation=${{ vars.DOCS_URL || format('{0}/{1}/src/branch/main/docs', github.server_url, github.repository) }}
             manifest:org.opencontainers.image.licenses=MIT
             manifest:maintainer={maintainer_name} <{maintainer_email}>
             manifest:org.opencontainers.image.schema-version=${{ env.VERSION }}
@@ -52814,7 +52814,7 @@ docker:build:
         --label "org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --label "org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --label "org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --label "maintainer={maintainer_name} <{maintainer_email}>" \
         --label "org.opencontainers.image.schema-version=${VERSION}" \
         --label "org.opencontainers.image.vcs-type=Git" \
@@ -52830,7 +52830,7 @@ docker:build:
         --annotation "manifest:org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --annotation "manifest:org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --annotation "manifest:org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
         --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -52902,7 +52902,7 @@ docker:build-aio:
         --label "org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --label "org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --label "org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --label "maintainer={maintainer_name} <{maintainer_email}>" \
         --label "org.opencontainers.image.schema-version=${VERSION}" \
         --label "org.opencontainers.image.vcs-type=Git" \
@@ -52918,7 +52918,7 @@ docker:build-aio:
         --annotation "manifest:org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --annotation "manifest:org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --annotation "manifest:org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
         --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -52981,7 +52981,7 @@ docker:build-devel:
         --label "org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --label "org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --label "org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --label "org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --label "org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --label "maintainer={maintainer_name} <{maintainer_email}>" \
         --label "org.opencontainers.image.schema-version=${VERSION}" \
         --label "org.opencontainers.image.vcs-type=Git" \
@@ -52996,7 +52996,7 @@ docker:build-devel:
         --annotation "manifest:org.opencontainers.image.revision=${CI_COMMIT_SHA:0:7}" \
         --annotation "manifest:org.opencontainers.image.url=${CI_PROJECT_URL}" \
         --annotation "manifest:org.opencontainers.image.source=${CI_PROJECT_URL}" \
-        --annotation "manifest:org.opencontainers.image.documentation=${CI_PROJECT_URL}" \
+        --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL:-${CI_PROJECT_URL}/-/tree/main/docs}" \
         --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
         --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
         --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -53148,16 +53148,19 @@ pipeline {
         // Jenkins credentials ID
         GIT_CREDENTIALS_ID = 'github-token'
         REGISTRY = "ghcr.io/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+        DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/tree/main/docs"
 
         // ----- GITEA / FORGEJO (self-hosted) -----
         // GIT_FQDN = 'git.example.com'  // Your Gitea/Forgejo domain
         // GIT_CREDENTIALS_ID = 'gitea-token'  // Jenkins credentials ID
         // REGISTRY = "${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+        // DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/src/branch/main/docs"
 
         // ----- GITLAB (gitlab.com or self-hosted) -----
         // GIT_FQDN = 'gitlab.com'  // or your self-hosted GitLab domain
         // GIT_CREDENTIALS_ID = 'gitlab-token'  // Jenkins credentials ID
         // REGISTRY = "registry.${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+        // DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/-/tree/main/docs"
 
         // ----- DOCKER HUB OR ANOTHER THIRD-PARTY REGISTRY -----
         // Keep the provider block above; also set DOCKER_USERNAME here and add the DOCKER_TOKEN credential: the same tags are copied there
@@ -53974,7 +53977,7 @@ pipeline {
                             --label "org.opencontainers.image.revision=${COMMIT_ID}" \
                             --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=${DOCS_URL}" \
                             --label "maintainer={maintainer_name} <{maintainer_email}>" \
                             --label "org.opencontainers.image.schema-version=${VERSION}" \
                             --label "org.opencontainers.image.vcs-type=Git" \
@@ -53990,7 +53993,7 @@ pipeline {
                             --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL}" \
                             --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
                             --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
                             --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -54067,7 +54070,7 @@ pipeline {
                             --label "org.opencontainers.image.revision=${COMMIT_ID}" \
                             --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=${DOCS_URL}" \
                             --label "maintainer={maintainer_name} <{maintainer_email}>" \
                             --label "org.opencontainers.image.schema-version=${VERSION}" \
                             --label "org.opencontainers.image.vcs-type=Git" \
@@ -54083,7 +54086,7 @@ pipeline {
                             --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL}" \
                             --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
                             --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
                             --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -54144,7 +54147,7 @@ pipeline {
                             --label "org.opencontainers.image.revision=${COMMIT_ID}" \
                             --label "org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --label "org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --label "org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --label "org.opencontainers.image.documentation=${DOCS_URL}" \
                             --label "maintainer={maintainer_name} <{maintainer_email}>" \
                             --label "org.opencontainers.image.schema-version=${VERSION}" \
                             --label "org.opencontainers.image.vcs-type=Git" \
@@ -54159,7 +54162,7 @@ pipeline {
                             --annotation "manifest:org.opencontainers.image.revision=${COMMIT_ID}" \
                             --annotation "manifest:org.opencontainers.image.url=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
                             --annotation "manifest:org.opencontainers.image.source=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
-                            --annotation "manifest:org.opencontainers.image.documentation=https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}" \
+                            --annotation "manifest:org.opencontainers.image.documentation=${DOCS_URL}" \
                             --annotation "manifest:maintainer={maintainer_name} <{maintainer_email}>" \
                             --annotation "manifest:org.opencontainers.image.schema-version=${VERSION}" \
                             --annotation "manifest:org.opencontainers.image.vcs-type=Git" \
@@ -54233,16 +54236,19 @@ In the Jenkinsfile, uncomment the appropriate block:
 GIT_FQDN = 'github.com'
 GIT_CREDENTIALS_ID = 'github-token'
 REGISTRY = "ghcr.io/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/tree/main/docs"
 
 // ----- GITEA / FORGEJO (self-hosted) -----
 // GIT_FQDN = 'git.example.com'
 // GIT_CREDENTIALS_ID = 'gitea-token'
 // REGISTRY = "${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+// DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/src/branch/main/docs"
 
 // ----- GITLAB (gitlab.com or self-hosted) -----
 // GIT_FQDN = 'gitlab.com'
 // GIT_CREDENTIALS_ID = 'gitlab-token'
 // REGISTRY = "registry.${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}".toLowerCase()
+// DOCS_URL = "https://${GIT_FQDN}/${PROJECT_ORG}/${INTERNAL_NAME}/-/tree/main/docs"
 ```
 
 ### Triggers Comparison
@@ -56939,7 +56945,7 @@ Documentation uses MkDocs Material theme with dark/light/auto switching.
 4. Custom domains require RTD paid plan or manual DNS setup
 5. **Before the RTD project exists:** set `site_url` to the predictable default `https://{project_org}-{project_name}.readthedocs.io` and create the RTD project under the name `{project_org}-{project_name}` so the two match. When the dashboard later shows a different URL (name taken, custom domain), correct `site_url`, the README badge and the links in ONE commit. Never commit an empty `site_url` or a placeholder such as `{RTD_URL}`
 6. **No docs host configured:** the RTD project with its webhook or API token, and GitHub Pages (Settings → Pages → Source `GitHub Actions`, plus the repository variable `DOCS_PAGES` set to `true`), are owner actions; never create, invent or require them, and no workflow, build or test needs an RTD token or a live docs site. A host counts as configured only while its URL answers. With no host configured: `docs/`, `mkdocs.yml`, `.readthedocs.yaml` and `docs/requirements.txt` are still written in full; the local MkDocs build (`mkdocs build`) is the documentation gate; `site_url` keeps the predictable default of item 5; the repository is the documentation source: the README docs badge, the footer Docs link and every other docs link point to `{repo_docs_url}` (item 7), and are omitted only when that URL does not answer without a login (a private repository); report it once as an owner follow-up (`docs host not configured`), never as a failed gate. **A Read the Docs token is never part of the project:** it is never written to the repository, `.readthedocs.yaml`, `mkdocs.yml`, `docs/`, `secrets.yml`, a workflow file, a log, a report or the commit message. If the owner has put one in their own environment (a shell variable or the CI secret store), the only use is ONE optional read-only validity check against the Read the Docs API, reported as `valid`, `invalid` or `unreachable` and never with the value; with no token set the check is skipped and reported as `docs host not configured`. The check is never a gate. When a host exists and answers, add its badge and links in ONE commit.
-7. **Canonical docs URL (`{docs_url}`), first that applies:** (1) Read the Docs when its URL answers; (2) GitHub Pages when its URL answers (GitHub only, published by `.github/workflows/docs.yml` below); (3) the repository's `docs/` on the default branch, `{repo_docs_url}`: `{repo_url}/tree/{default_branch}/docs` on GitHub, `{repo_url}/-/tree/{default_branch}/docs` on GitLab, `{repo_url}/src/branch/{default_branch}/docs` on Gitea and Forgejo. With both hosts configured Read the Docs is canonical. `site_url` in `mkdocs.yml` follows 1 and 2 and otherwise keeps the predictable default of item 5: the repository is never a `site_url`
+7. **Canonical docs URL (`{docs_url}`), first that applies:** (1) Read the Docs when its URL answers; (2) GitHub Pages when its URL answers (GitHub only, published by `.github/workflows/docs.yml` below); (3) the repository's `docs/` on the default branch, `{repo_docs_url}`: `{repo_url}/tree/{default_branch}/docs` on GitHub, `{repo_url}/-/tree/{default_branch}/docs` on GitLab, `{repo_url}/src/branch/{default_branch}/docs` on Gitea and Forgejo. With both hosts configured Read the Docs is canonical. `site_url` in `mkdocs.yml` follows 1 and 2 and otherwise keeps the predictable default of item 5: the repository is never a `site_url` The image `org.opencontainers.image.documentation` label and annotation are `{docs_url}`, not the repository root. CI receives it as the repository variable `DOCS_URL` (GitLab: a CI/CD variable; Jenkins: the `DOCS_URL` line of the `environment` block), which the owner sets when a docs host answers; without it the workflows use the repository's `docs/` tree.
 
 ## Required Files
 
@@ -61697,7 +61703,7 @@ i2p:
 - **Never inferred from the binary** — outside a container it needs an explicit config/flag/env; in a container the built-in default is on (computed from container detection, never an image variable).
 - Model A uses the external `i2pd` binary (not embedded), keeping the single static binary dependency-free.
 - Model B needs no dependency — SAMv3 is spoken over a plain `tokio::net::TcpStream`.
-- **App handles EVERYTHING** for Model A — directory creation, permissions, `i2pd.conf` generation, i2pd process management, the destination key. For Model B the external router owns tunnels; the app owns only the SAM session and the persisted destination key.
+- **App handles EVERYTHING** for Model A — directory creation, permissions, `i2pd.conf` generation, i2pd process management, the destination key. For Model B the external router owns its own configuration and any tunnels defined in it; the app owns the SAM session (`SESSION CREATE` on the control socket and the `STREAM FORWARD` definition on a second socket) and the persisted destination key.
 - **I2P directories are NOT configurable** — always derived: config `{config_dir}/i2p/`, data `{data_dir}/i2p/`, log `{log_dir}/i2pd.log` (Model A only).
 
 ### Provider Model
@@ -65800,6 +65806,7 @@ use url::Url;
 
 // build_api_url constructs a properly encoded API URL.
 // ALWAYS use this function - NEVER format!() with user input in URL paths.
+// Every {name} of path is replaced from path_params, {api_version} included: callers pass the client's configured server.api_version
 pub fn build_api_url(
     base_url: &str,
     path: &str,
@@ -65863,7 +65870,9 @@ pub fn build_query_string(params: &HashMap<&str, &str>) -> String {
 let bad_url = format!("{}/api/{api_version}/users/{}/pastes", server_url, username);
 
 // ALWAYS do this - properly encoded
+// api_version is server.api_version of cli.yml or agent.yml
 let mut path_params = HashMap::new();
+path_params.insert("api_version", api_version.as_str());
 path_params.insert("username", username.as_str());
 let good_url = build_api_url(
     &server_url,
@@ -65873,6 +65882,8 @@ let good_url = build_api_url(
 )?;
 
 // With query parameters
+let mut search_path_params = HashMap::new();
+search_path_params.insert("api_version", api_version.as_str());
 let mut query_params = HashMap::new();
 query_params.insert("q", search_term.as_str());
 query_params.insert("limit", "10");
@@ -65880,13 +65891,14 @@ query_params.insert("lang", language.as_str());
 let search_url = build_api_url(
     &server_url,
     "/api/{api_version}/search",
-    None,
+    Some(&search_path_params),
     Some(&query_params),
 )?;
 
 // For single segments
 let path = format!(
-    "/api/{{api_version}}/users/{}/pastes",
+    "/api/{}/users/{}/pastes",
+    encode_path_segment(&api_version),
     encode_path_segment(&username)
 );
 ```
@@ -65926,13 +65938,14 @@ use crate::common::urlutil::{build_api_url, encode_path_segment};
 
 pub struct ApiClient {
     base_url: String,
+    api_version: String,
     http_client: Client,
     user_agent: String,
     token: Option<String>
 }
 
 impl ApiClient {
-    pub fn new(base_url: &str, token: Option<String>) -> Self {
+    pub fn new(base_url: &str, api_version: &str, token: Option<String>) -> Self {
         let user_agent = crate::client::identity::get_user_agent();
         let http_client = Client::builder()
             .timeout(std::time::Duration::from_secs(30))
@@ -65942,6 +65955,7 @@ impl ApiClient {
 
         Self {
             base_url: base_url.trim_end_matches('/').to_string(),
+            api_version: api_version.to_string(),
             http_client,
             user_agent,
             token
@@ -65955,6 +65969,7 @@ impl ApiClient {
         resource_type: &str,
     ) -> Result<ApiResponse, ApiError> {
         let mut path_params = HashMap::new();
+        path_params.insert("api_version", self.api_version.as_str());
         path_params.insert("username", username);
         path_params.insert("resource", resource_type);
         let api_url = build_api_url(
@@ -65973,13 +65988,15 @@ impl ApiClient {
         limit: u32,
     ) -> Result<ApiResponse, ApiError> {
         let limit_str = limit.to_string();
+        let mut search_path_params = HashMap::new();
+        search_path_params.insert("api_version", self.api_version.as_str());
         let mut query_params = HashMap::new();
         query_params.insert("q", query);
         query_params.insert("limit", limit_str.as_str());
         let api_url = build_api_url(
             &self.base_url,
             "/api/{api_version}/search",
-            None,
+            Some(&search_path_params),
             Some(&query_params),
         )?;
         self.do_api_request("GET", &api_url, None).await
