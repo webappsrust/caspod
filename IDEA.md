@@ -172,8 +172,8 @@ Regular user accounts and workspace sharing need multi-user support
   disabled and editing continues
 - **Package registries** reached from a workspace: untrusted
 - **Extra machines**: enrolled by an administrator and trusted only with
-  the workspaces placed on them; if one is offline its workspaces are
-  unavailable and others keep working
+  the workspaces placed on them; if one cannot reach the server its
+  workspaces keep running but cannot be opened, and others keep working
 
 **Third-party services** (only those a user or operator actually uses):
 
@@ -214,9 +214,6 @@ credentials, use the server for mining or attacks.
 - Users run arbitrary code by design; isolation is per workspace.
 - Workspaces run without server privileges (AI.md PART 24).
 - The agent can run commands inside workspaces, never on its host.
-- Terminal and file traffic to an extra machine is not signed
-  instruction by instruction, because interactive work must be immediate.
-  The risk is accepted: it reaches only workspaces, never the machine.
 - An IDE is interactive by nature: the terminal and debugger need
   JavaScript and a live two-way connection.
 - Project lifecycle commands (for example post-create) run only inside
@@ -226,7 +223,8 @@ credentials, use the server for mining or attacks.
 
 ### Agent
 
-- **Purpose**: run workspaces on extra machines
+- **Purpose**: run workspaces on extra machines (shape: workload)
+- **Capabilities**: `report`, `instructions`, `stream`
 - **Direction**: `both`
 - **Listens**: nothing; the agent connects out to the server
 - **agent_privileges**: `service-user`
@@ -364,7 +362,6 @@ collaborator. Message formats are in SPEC.md.
 
 | Method | Path | Auth | Purpose | Request / response |
 |--------|------|------|---------|--------------------|
-| GET | `/api/{api_version}/server/{admin_path}/agents/channel` | agent | WebSocket upgrade | workspace streams / streams |
 | POST | `/api/{api_version}/server/{admin_path}/agents/outcomes` | agent | Instruction result | seq, status, reason / result |
 
 **Administration:**

@@ -56,13 +56,6 @@ The limit covers all space a build can write, reaching it fails the build
 with `disk_limit`, and startup probes that it is enforced; if not, builds
 are refused with `disk_quota_unsupported`.
 
-### Agent channel
-
-Overrides "anything the server delivers to an agent is a signed
-instruction" (PART 33): terminal input, file operations, language server,
-debug and preview traffic travel unsigned over the agent channel. It acts
-only inside a workspace that a signed instruction created on that agent.
-
 ## Contracts
 
 ### Storage
@@ -96,9 +89,8 @@ project-wide rows live in `server.db`.
   forwarding as the server, under the same rules.
 - Lifecycle changes are PART 33 signed instructions of the types in
   IDEA.md. Outcomes go to `agents/outcomes`.
-- The agent opens `agents/channel` over TLS with its token and keeps it
-  open, reconnecting with backoff. The server checks user membership
-  before relaying; the agent accepts only workspaces placed on it.
+- Live traffic uses the PART 33 streaming channel; the streams, frame
+  format and limits are these.
 - Frames carry a workspace, a stream and data; streams are the messages
   under WebSockets plus files and preview requests. Frames stay under
   1 MiB; larger data is chunked.
@@ -106,10 +98,11 @@ project-wide rows live in `server.db`.
   are stored and encrypted by the server.
 - Git credentials are sent only when an operation needs them and are never
   written to the agent's disk.
-- Terminal opens, commands run by tasks and every instruction are audited.
-- `channel` and `outcomes` are reserved agent names.
-- An offline agent's workspaces answer `503`; nothing is moved. A new
-  workspace is refused when no machine has capacity.
+- Every session, task command and instruction is audited.
+- `outcomes` is also a reserved agent name.
+- While an agent is offline its workspaces keep running and requests for
+  them answer `503`; nothing is placed or moved. A new workspace is
+  refused when no machine has capacity.
 
 ### Container runtime
 
