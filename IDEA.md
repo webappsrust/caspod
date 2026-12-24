@@ -1,9 +1,8 @@
 ## Project description
 
 Caspod is a self-hosted cloud IDE. It gives developers a complete
-development environment in the browser, running on their own server,
-from a single self-contained binary with no plugins and no separately
-installed container engine.
+development environment in the browser, running on their own server, with
+no plugins and no separately installed container engine.
 
 Each project lives in a workspace: an isolated container with its own
 files, terminals, Git repository, language tooling, tasks and debugger.
@@ -134,7 +133,7 @@ Regular user accounts and workspace sharing need multi-user support
 - **Collaborator grant**: workspace, user, when granted.
 - **Image**: name, tags, size, source registry, last used.
 - **Registry credential**: registry, username, secret. Secret.
-- **Git credential**: remote host, username, key or token. Secret.
+- **Git credential**: remote host, username, access token. Secret.
 - **Template and snippet**: owner, name, file types, content.
 - **Editor settings**: per user, with per-language overrides.
 - **Usage record**: resource use and activity per workspace over time.
@@ -154,14 +153,25 @@ Regular user accounts and workspace sharing need multi-user support
   project configuration files, container images, and all code run inside
   a workspace
 - **Trusted**: the operator and the server's own configuration
-- **Container registries**: trusted only for the image requested; on
-  failure, cached images keep working and new pulls report an error
-- **Git remotes**: untrusted content; failures are reported to the user
-  and local work is unaffected
+- **Container registries and Git remotes**: third-party services, listed
+  below; their content is untrusted
 - **Language servers, formatters, linters and debuggers**: run inside the
   workspace, never on the host; if one is unavailable, that feature is
   disabled and editing continues
 - **Package registries** reached from a workspace: untrusted
+
+**Third-party services** (only those a user or operator actually uses):
+
+| Name | Purpose | Data that leaves | Policy | On failure |
+|------|---------|------------------|--------|------------|
+| Docker Hub | pull images | image name, server address | https://www.docker.com/legal/docker-privacy-policy/ | cached images keep working |
+| GitHub and GHCR | Git remote, images | repository or image name, user's commits, server address | https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement | local work unaffected |
+| Quay | pull images | image name, server address | https://www.redhat.com/en/about/privacy-policy | cached images keep working |
+| Google registry | pull images | image name, server address | https://cloud.google.com/terms/cloud-privacy-notice | cached images keep working |
+| GitLab | Git remote, images | repository or image name, user's commits, server address | https://about.gitlab.com/privacy/ | local work unaffected |
+
+A registry or remote the operator or user adds is governed by its own
+terms; on failure the action reports an error.
 
 ### Threat model & abuse cases
 
@@ -185,8 +195,7 @@ credentials, use the server for mining or attacks.
 ### Security decisions & exceptions
 
 - Users run arbitrary code by design; isolation is per workspace.
-- The server starts with elevated rights only for setup, then runs as an
-  unprivileged system user (AI.md PART 24).
+- Workspaces run without server privileges (AI.md PART 24).
 - Project lifecycle commands (for example post-create) run only inside
   the workspace container.
 - Running containers without root may limit some runtime features; any
@@ -194,127 +203,249 @@ credentials, use the server for mining or attacks.
 
 ### API routes
 
-All paths are under `/api/{api_version}`. "Owner" means the workspace
-owner; "member" means the owner or a collaborator; "user" is any signed-in
-user; "admin" is a server administrator.
+"Owner" is the owner of the object; "member" is a workspace owner or
+collaborator. Message formats are in SPEC.md.
 
 **Workspaces:**
-- GET /workspaces: user; list own and shared
-- POST /workspaces: user; create from name, repository or image
-- GET /workspaces/{id}: member; details
-- PATCH /workspaces/{id}: owner; rename, priority, limits
-- DELETE /workspaces/{id}: owner; delete
-- GET /workspaces/{id}/status: member; current state
-- POST /workspaces/{id}/start, /stop, /restart, /pause, /resume,
-  /hibernate: owner; change state
-- POST /workspaces/{id}/clone: owner; copy to a new workspace
-- GET /workspaces/{id}/logs, /metrics: member
-- GET, POST /workspaces/{id}/backups: owner; list, create
-- POST /workspaces/{id}/backups/{backup_id}/restore: owner
-- GET, POST /workspaces/{id}/collaborators: owner; list, invite
-- DELETE /workspaces/{id}/collaborators/{user_id}: owner; remove
 
-**Files** (member; paths are relative to the workspace):
-- GET /workspaces/{id}/files: list the tree
-- GET, PUT, DELETE /workspaces/{id}/files/{*path}: read, write, delete
-- POST /workspaces/{id}/files-copy, /files-move: source and destination
-- POST /workspaces/{id}/files-upload: upload files
-- GET /workspaces/{id}/files-download/{*path}: download
-- GET /workspaces/{id}/files-history/{*path}: list versions
-- POST /workspaces/{id}/files-restore/{*path}: restore a version
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/workspaces` | user | List own and shared | - / workspaces |
+| POST | `/api/{api_version}/workspaces` | user | Create or clone | name, repository, image or source workspace / workspace |
+| GET | `/api/{api_version}/workspaces/{id}` | member | Details and state | - / workspace |
+| PATCH | `/api/{api_version}/workspaces/{id}` | owner | Rename, priority, limits, state | changed fields / workspace |
+| DELETE | `/api/{api_version}/workspaces/{id}` | owner | Delete | - / result |
+| GET | `/api/{api_version}/workspaces/{id}/logs` | member | Workspace log | - / lines |
+| GET | `/api/{api_version}/workspaces/{id}/metrics` | member | Resource use | - / usage |
+| GET | `/api/{api_version}/workspaces/{id}/backups` | owner | List backups | - / backups |
+| POST | `/api/{api_version}/workspaces/{id}/backups` | owner | Back up now | - / backup |
+| POST | `/api/{api_version}/workspaces/{id}/restores` | owner | Restore a backup | backup / workspace |
+| GET | `/api/{api_version}/workspaces/{id}/collaborators` | owner | List collaborators | - / collaborators |
+| POST | `/api/{api_version}/workspaces/{id}/collaborators` | owner | Invite | username / collaborator |
+| DELETE | `/api/{api_version}/workspaces/{id}/collaborators/{user_id}` | owner | Remove | - / result |
 
-**Terminals** (member):
-- GET, POST /workspaces/{id}/terminals: list, open
-- GET, DELETE /workspaces/{id}/terminals/{terminal_id}: details, close
-- GET /workspaces/{id}/terminals/{terminal_id}/ws: WebSocket upgrade;
-  input, output and resize
+**Files:**
 
-**Git** (member):
-- GET /workspaces/{id}/git/status, /log, /diff, /blame
-- POST /workspaces/{id}/git/init, /clone, /add, /commit, /push, /pull,
-  /fetch, /checkout, /merge, /rebase, /stashes
-- GET, POST /workspaces/{id}/git/branches: list, create
-- GET, POST /workspaces/{id}/git/remotes: list, add
-- DELETE /workspaces/{id}/git/remotes/{name}: remove
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/workspaces/{id}/files` | member | File tree | directory / entries |
+| GET | `/api/{api_version}/workspaces/{id}/files/{*path}` | member | Read file | - / content |
+| PUT | `/api/{api_version}/workspaces/{id}/files/{*path}` | member | Write file | content, base revision / revision |
+| DELETE | `/api/{api_version}/workspaces/{id}/files/{*path}` | member | Delete | - / result |
+| POST | `/api/{api_version}/workspaces/{id}/file-copies` | member | Copy | source, destination / entry |
+| POST | `/api/{api_version}/workspaces/{id}/file-moves` | member | Move or rename | source, destination / entry |
+| POST | `/api/{api_version}/workspaces/{id}/file-uploads` | member | Upload | files / entries |
+| GET | `/api/{api_version}/workspaces/{id}/file-downloads/{*path}` | member | Download | - / bytes |
+| GET | `/api/{api_version}/workspaces/{id}/file-versions/{*path}` | member | History | - / versions |
+| POST | `/api/{api_version}/workspaces/{id}/file-restores/{*path}` | member | Restore a version | version / revision |
 
-**Language servers** (member):
-- GET /workspaces/{id}/language-servers: list with state
-- POST /workspaces/{id}/language-servers/{language}/start, /stop
-- GET /workspaces/{id}/language-servers/{language}/ws: WebSocket
-  upgrade; code intelligence messages
+**Terminals:**
 
-**Tasks** (member):
-- GET, POST /workspaces/{id}/tasks: list, define
-- GET /workspaces/{id}/tasks/{task_id}: details
-- POST /workspaces/{id}/tasks/{task_id}/run, /stop
-- GET /workspaces/{id}/tasks/{task_id}/logs: output
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/workspaces/{id}/terminals` | member | List | - / terminals |
+| POST | `/api/{api_version}/workspaces/{id}/terminals` | member | Open | size / terminal |
+| GET | `/api/{api_version}/workspaces/{id}/terminals/{terminal_id}` | member | Details | - / terminal |
+| DELETE | `/api/{api_version}/workspaces/{id}/terminals/{terminal_id}` | member | Close | - / result |
+| GET | `/api/{api_version}/workspaces/{id}/terminals/{terminal_id}/ws` | member | WebSocket upgrade | input, resize / output |
 
-**Debugging** (member):
-- GET, POST /workspaces/{id}/debug-sessions: list, create
-- DELETE /workspaces/{id}/debug-sessions/{session_id}: end
-- GET /workspaces/{id}/debug-sessions/{session_id}/ws: WebSocket upgrade;
-  breakpoints, stepping, stack and variables
+**Git:**
 
-**Live preview** (member):
-- GET /workspaces/{id}/previews: list
-- POST /workspaces/{id}/previews: start on a port
-- DELETE /workspaces/{id}/previews/{preview_id}: stop
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| POST | `/api/{api_version}/workspaces/{id}/git/repositories` | member | Init or clone | remote / status |
+| GET | `/api/{api_version}/workspaces/{id}/git/status` | member | Status | - / changes |
+| POST | `/api/{api_version}/workspaces/{id}/git/staged-changes` | member | Stage file, hunk or line | selection / status |
+| GET | `/api/{api_version}/workspaces/{id}/git/commits` | member | Log | - / commits |
+| POST | `/api/{api_version}/workspaces/{id}/git/commits` | member | Commit | message / commit |
+| GET | `/api/{api_version}/workspaces/{id}/git/diffs` | member | Diff | refs or path / diff |
+| GET | `/api/{api_version}/workspaces/{id}/git/blames/{*path}` | member | Blame | - / lines |
+| POST | `/api/{api_version}/workspaces/{id}/git/pushes` | member | Push | remote, branch / result |
+| POST | `/api/{api_version}/workspaces/{id}/git/pulls` | member | Pull | remote, branch / result |
+| POST | `/api/{api_version}/workspaces/{id}/git/fetches` | member | Fetch | remote / result |
+| POST | `/api/{api_version}/workspaces/{id}/git/checkouts` | member | Check out | ref / status |
+| POST | `/api/{api_version}/workspaces/{id}/git/merges` | member | Merge | ref / result |
+| POST | `/api/{api_version}/workspaces/{id}/git/rebases` | member | Rebase | ref / result |
+| POST | `/api/{api_version}/workspaces/{id}/git/stashes` | member | Stash or apply | action / status |
+| GET | `/api/{api_version}/workspaces/{id}/git/branches` | member | List branches | - / branches |
+| POST | `/api/{api_version}/workspaces/{id}/git/branches` | member | Create branch | name, ref / branch |
+| GET | `/api/{api_version}/workspaces/{id}/git/remotes` | member | List remotes | - / remotes |
+| POST | `/api/{api_version}/workspaces/{id}/git/remotes` | member | Add remote | name, url / remote |
+| DELETE | `/api/{api_version}/workspaces/{id}/git/remotes/{name}` | member | Remove remote | - / result |
 
-**Search** (member):
-- POST /workspaces/{id}/searches: file, content or symbol query
+**Language servers, tasks, debugging, preview, search:**
 
-**Templates, snippets and editor settings** (user):
-- GET, POST /templates and GET, PATCH, DELETE /templates/{id}
-- GET, POST /snippets and GET, PATCH, DELETE /snippets/{id}
-- POST /snippets/{id}/expand: text with variables filled in
-- GET, PATCH /editor-settings: own editor settings
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/workspaces/{id}/language-servers` | member | List with state | - / servers |
+| PATCH | `/api/{api_version}/workspaces/{id}/language-servers/{language}` | member | Start or stop | state / server |
+| GET | `/api/{api_version}/workspaces/{id}/language-servers/{language}/ws` | member | WebSocket upgrade | requests / responses |
+| GET | `/api/{api_version}/workspaces/{id}/tasks` | member | List | - / tasks |
+| POST | `/api/{api_version}/workspaces/{id}/tasks` | member | Define | name, command / task |
+| GET | `/api/{api_version}/workspaces/{id}/tasks/{task_id}` | member | Details | - / task |
+| POST | `/api/{api_version}/workspaces/{id}/tasks/{task_id}/runs` | member | Run | - / run |
+| DELETE | `/api/{api_version}/workspaces/{id}/tasks/{task_id}/runs/{run_id}` | member | Stop | - / result |
+| GET | `/api/{api_version}/workspaces/{id}/tasks/{task_id}/runs/{run_id}/logs` | member | Output | - / lines |
+| GET | `/api/{api_version}/workspaces/{id}/debug-sessions` | member | List | - / sessions |
+| POST | `/api/{api_version}/workspaces/{id}/debug-sessions` | member | Create | launch settings / session |
+| DELETE | `/api/{api_version}/workspaces/{id}/debug-sessions/{session_id}` | member | End | - / result |
+| GET | `/api/{api_version}/workspaces/{id}/debug-sessions/{session_id}/ws` | member | WebSocket upgrade | commands / events |
+| GET | `/api/{api_version}/workspaces/{id}/previews` | member | List | - / previews |
+| POST | `/api/{api_version}/workspaces/{id}/previews` | member | Start on a port | port / preview URL |
+| DELETE | `/api/{api_version}/workspaces/{id}/previews/{preview_id}` | member | Stop | - / result |
+| POST | `/api/{api_version}/workspaces/{id}/searches` | member | Search files, content, symbols | query / matches |
 
-**Administration** (admin; under `/server/{admin_path}`):
-- GET /workspaces and POST /workspaces/{id}/stop: oversee workspaces
-- GET /containers, GET /containers/{id}/stats, DELETE /containers/{id}
-- GET /images, POST /images/pull, /images/build, /images/prune
-- DELETE /images/{id}
-- GET, POST /registries and PATCH, DELETE /registries/{id}
+**Templates, snippets, settings:**
+
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/templates` | user | List | - / templates |
+| POST | `/api/{api_version}/templates` | user | Create | template / template |
+| GET | `/api/{api_version}/templates/{id}` | user | Details | - / template |
+| PATCH | `/api/{api_version}/templates/{id}` | owner | Change | fields / template |
+| DELETE | `/api/{api_version}/templates/{id}` | owner | Delete | - / result |
+| GET | `/api/{api_version}/snippets` | user | List | - / snippets |
+| POST | `/api/{api_version}/snippets` | user | Create | snippet / snippet |
+| GET | `/api/{api_version}/snippets/{id}` | user | Details | - / snippet |
+| PATCH | `/api/{api_version}/snippets/{id}` | owner | Change | fields / snippet |
+| DELETE | `/api/{api_version}/snippets/{id}` | owner | Delete | - / result |
+| POST | `/api/{api_version}/snippets/{id}/expansions` | user | Fill in variables | file context / text |
+| GET | `/api/{api_version}/editor-settings` | user | Own settings | - / settings |
+| PATCH | `/api/{api_version}/editor-settings` | user | Change settings | fields / settings |
+| GET | `/api/{api_version}/git-credentials` | user | List, without secrets | - / credentials |
+| POST | `/api/{api_version}/git-credentials` | user | Add | host, username, token / credential |
+| DELETE | `/api/{api_version}/git-credentials/{id}` | user | Remove | - / result |
+
+**Administration:**
+
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/server/{admin_path}/workspaces` | admin | All workspaces, no content | - / workspaces |
+| PATCH | `/api/{api_version}/server/{admin_path}/workspaces/{id}` | admin | Stop a workspace | state / workspace |
+| GET | `/api/{api_version}/server/{admin_path}/workspaces/quotas/{user_id}` | admin | User quota | - / quota |
+| PATCH | `/api/{api_version}/server/{admin_path}/workspaces/quotas/{user_id}` | admin | Change quota | limits / quota |
+| GET | `/api/{api_version}/server/{admin_path}/containers` | admin | List | - / containers |
+| GET | `/api/{api_version}/server/{admin_path}/containers/{id}` | admin | Details and use | - / container |
+| DELETE | `/api/{api_version}/server/{admin_path}/containers/{id}` | admin | Remove | - / result |
+| GET | `/api/{api_version}/server/{admin_path}/images` | admin | List | - / images |
+| POST | `/api/{api_version}/server/{admin_path}/images/pulls` | admin | Pull | reference / job |
+| POST | `/api/{api_version}/server/{admin_path}/images/builds` | admin | Build | source, tag / job |
+| POST | `/api/{api_version}/server/{admin_path}/images/prunes` | admin | Prune | - / removed |
+| POST | `/api/{api_version}/server/{admin_path}/images/{id}/tags` | admin | Tag | tag / image |
+| DELETE | `/api/{api_version}/server/{admin_path}/images/{id}` | admin | Delete | - / result |
+| GET | `/api/{api_version}/server/{admin_path}/images/registries` | admin | List registries | - / registries |
+| POST | `/api/{api_version}/server/{admin_path}/images/registries` | admin | Add | registry, credential / registry |
+| PATCH | `/api/{api_version}/server/{admin_path}/images/registries/{id}` | admin | Change | fields / registry |
+| DELETE | `/api/{api_version}/server/{admin_path}/images/registries/{id}` | admin | Remove | - / result |
 
 ### Page routes
 
-| Method | Path | Page or action | Auth | Purpose | Form fields / API route |
-|--------|------|----------------|------|---------|-------------------------|
-| GET | /workspaces | Dashboard | user | List workspaces | N/A |
-| GET | /workspaces/new | New workspace | user | Creation form | N/A |
-| POST | /workspaces | Create | user | Create a workspace | name, source, image / POST /workspaces |
-| GET | /workspaces/{id} | IDE | member | Editor, files, terminals | N/A |
-| GET | /workspaces/{id}/settings | Settings | owner | Limits, sharing, backups | N/A |
-| POST | /workspaces/{id}/settings | Save | owner | Update workspace | name, priority, limits / PATCH /workspaces/{id} |
-| POST | /workspaces/{id}/delete | Delete | owner | Delete workspace | confirm / DELETE /workspaces/{id} |
+| Method | Path | Page or action | Auth | Purpose | Form fields | Paired API route |
+|--------|------|----------------|------|---------|-------------|------------------|
+| GET | `/workspaces` | Dashboard | user | List workspaces | N/A | N/A |
+| GET | `/workspaces/new` | New workspace | user | Creation form | N/A | N/A |
+| POST | `/workspaces` | Create workspace | user | Create workspace | name, source, image | POST `/api/{api_version}/workspaces` |
+| GET | `/workspaces/{id}` | IDE | member | Editor, files, terminals, tasks, debugger, preview, search | N/A | N/A |
+| GET | `/workspaces/{id}/files/{*path}` | File | member | View and edit one file | N/A | N/A |
+| POST | `/workspaces/{id}/files/{*path}` | Save file | member | Save file | content, revision | PUT `/api/{api_version}/workspaces/{id}/files/{*path}` |
+| POST | `/workspaces/{id}/file-deletes` | Delete file | member | Delete file | path, confirm | DELETE `/api/{api_version}/workspaces/{id}/files/{*path}` |
+| POST | `/workspaces/{id}/file-copies` | Copy file | member | Copy file | source, destination | POST `/api/{api_version}/workspaces/{id}/file-copies` |
+| POST | `/workspaces/{id}/file-moves` | Move file | member | Move file | source, destination | POST `/api/{api_version}/workspaces/{id}/file-moves` |
+| POST | `/workspaces/{id}/file-uploads` | Upload files | member | Upload files | files | POST `/api/{api_version}/workspaces/{id}/file-uploads` |
+| POST | `/workspaces/{id}/file-restores` | Restore version | member | Restore version | path, version | POST `/api/{api_version}/workspaces/{id}/file-restores/{*path}` |
+| POST | `/workspaces/{id}/searches` | Search | member | Search | query, kind | POST `/api/{api_version}/workspaces/{id}/searches` |
+| POST | `/workspaces/{id}/tasks` | Define task | member | Define task | name, command | POST `/api/{api_version}/workspaces/{id}/tasks` |
+| POST | `/workspaces/{id}/task-runs` | Run task | member | Run task | task | POST `/api/{api_version}/workspaces/{id}/tasks/{task_id}/runs` |
+| POST | `/workspaces/{id}/task-stops` | Stop task | member | Stop task | task, run | DELETE `/api/{api_version}/workspaces/{id}/tasks/{task_id}/runs/{run_id}` |
+| POST | `/workspaces/{id}/previews` | Start preview | member | Start preview | port | POST `/api/{api_version}/workspaces/{id}/previews` |
+| POST | `/workspaces/{id}/preview-stops` | Stop preview | member | Stop preview | preview | DELETE `/api/{api_version}/workspaces/{id}/previews/{preview_id}` |
+| GET | `/workspaces/{id}/git` | Git | member | Status, log, diff, blame, branches, remotes | N/A | N/A |
+| POST | `/workspaces/{id}/git/repositories` | Init or clone | member | Init or clone | remote | POST `/api/{api_version}/workspaces/{id}/git/repositories` |
+| POST | `/workspaces/{id}/git/staged-changes` | Stage | member | Stage | selection | POST `/api/{api_version}/workspaces/{id}/git/staged-changes` |
+| POST | `/workspaces/{id}/git/commits` | Commit | member | Commit | message | POST `/api/{api_version}/workspaces/{id}/git/commits` |
+| POST | `/workspaces/{id}/git/pushes` | Push | member | Push | remote, branch | POST `/api/{api_version}/workspaces/{id}/git/pushes` |
+| POST | `/workspaces/{id}/git/pulls` | Pull | member | Pull | remote, branch | POST `/api/{api_version}/workspaces/{id}/git/pulls` |
+| POST | `/workspaces/{id}/git/fetches` | Fetch | member | Fetch | remote | POST `/api/{api_version}/workspaces/{id}/git/fetches` |
+| POST | `/workspaces/{id}/git/checkouts` | Check out | member | Check out | ref | POST `/api/{api_version}/workspaces/{id}/git/checkouts` |
+| POST | `/workspaces/{id}/git/merges` | Merge | member | Merge | ref | POST `/api/{api_version}/workspaces/{id}/git/merges` |
+| POST | `/workspaces/{id}/git/rebases` | Rebase | member | Rebase | ref | POST `/api/{api_version}/workspaces/{id}/git/rebases` |
+| POST | `/workspaces/{id}/git/stashes` | Stash | member | Stash | action | POST `/api/{api_version}/workspaces/{id}/git/stashes` |
+| POST | `/workspaces/{id}/git/branches` | Create branch | member | Create branch | name, ref | POST `/api/{api_version}/workspaces/{id}/git/branches` |
+| POST | `/workspaces/{id}/git/remotes` | Add remote | member | Add remote | name, url | POST `/api/{api_version}/workspaces/{id}/git/remotes` |
+| POST | `/workspaces/{id}/git/remote-removals` | Remove remote | member | Remove remote | name | DELETE `/api/{api_version}/workspaces/{id}/git/remotes/{name}` |
+| GET | `/workspaces/{id}/settings` | Settings | owner | Limits, state, sharing, backups | N/A | N/A |
+| POST | `/workspaces/{id}/settings` | Save settings | owner | Save settings | name, priority, limits | PATCH `/api/{api_version}/workspaces/{id}` |
+| POST | `/workspaces/{id}/state` | Change state | owner | Change state | state | PATCH `/api/{api_version}/workspaces/{id}` |
+| POST | `/workspaces/{id}/delete` | Delete workspace | owner | Delete workspace | confirm | DELETE `/api/{api_version}/workspaces/{id}` |
+| POST | `/workspaces/{id}/backups` | Back up | owner | Back up | - | POST `/api/{api_version}/workspaces/{id}/backups` |
+| POST | `/workspaces/{id}/restores` | Restore backup | owner | Restore backup | backup, confirm | POST `/api/{api_version}/workspaces/{id}/restores` |
+| POST | `/workspaces/{id}/collaborators` | Invite collaborator | owner | Invite collaborator | username | POST `/api/{api_version}/workspaces/{id}/collaborators` |
+| POST | `/workspaces/{id}/collaborator-removals` | Remove collaborator | owner | Remove collaborator | user | DELETE `/api/{api_version}/workspaces/{id}/collaborators/{user_id}` |
+| GET | `/templates` | Templates | user | List and create templates | N/A | N/A |
+| POST | `/templates` | Create template | user | Create template | name, types, content | POST `/api/{api_version}/templates` |
+| GET | `/templates/{id}` | Template | user | View and edit | N/A | N/A |
+| POST | `/templates/{id}` | Save template | owner | Save template | name, types, content | PATCH `/api/{api_version}/templates/{id}` |
+| POST | `/templates/{id}/delete` | Delete template | owner | Delete template | confirm | DELETE `/api/{api_version}/templates/{id}` |
+| GET | `/snippets` | Snippets | user | List and create snippets | N/A | N/A |
+| POST | `/snippets` | Create snippet | user | Create snippet | name, types, content | POST `/api/{api_version}/snippets` |
+| GET | `/snippets/{id}` | Snippet | user | View and edit | N/A | N/A |
+| POST | `/snippets/{id}` | Save snippet | owner | Save snippet | name, types, content | PATCH `/api/{api_version}/snippets/{id}` |
+| POST | `/snippets/{id}/delete` | Delete snippet | owner | Delete snippet | confirm | DELETE `/api/{api_version}/snippets/{id}` |
+| GET | `/editor-settings` | Editor settings | user | Own editor settings | N/A | N/A |
+| POST | `/editor-settings` | Save editor settings | user | Save editor settings | settings fields | PATCH `/api/{api_version}/editor-settings` |
+| GET | `/previews/{token}/{*path}` | Preview | preview token | Show a workspace's running web project | N/A | N/A |
+| GET | `/git-credentials` | Git credentials | user | List without secrets, add, remove | N/A | N/A |
+| POST | `/git-credentials` | Add credential | user | Add credential | host, username, token | POST `/api/{api_version}/git-credentials` |
+| POST | `/git-credentials/{id}/delete` | Remove credential | user | Remove credential | confirm | DELETE `/api/{api_version}/git-credentials/{id}` |
+| GET | `/server/{admin_path}/workspaces` | Workspaces | admin | Oversee workspaces and quotas | N/A | N/A |
+| POST | `/server/{admin_path}/workspaces/{id}` | Stop workspace | admin | Stop workspace | state | PATCH `/api/{api_version}/server/{admin_path}/workspaces/{id}` |
+| GET | `/server/{admin_path}/workspaces/quotas/{user_id}` | Quota | admin | A user's limits | N/A | N/A |
+| POST | `/server/{admin_path}/workspaces/quotas/{user_id}` | Save quota | admin | Save quota | limits | PATCH `/api/{api_version}/server/{admin_path}/workspaces/quotas/{user_id}` |
+| GET | `/server/{admin_path}/containers` | Containers | admin | List and inspect | N/A | N/A |
+| POST | `/server/{admin_path}/containers/{id}/delete` | Remove container | admin | Remove container | confirm | DELETE `/api/{api_version}/server/{admin_path}/containers/{id}` |
+| GET | `/server/{admin_path}/images` | Images | admin | Images and builds | N/A | N/A |
+| POST | `/server/{admin_path}/images/pulls` | Pull image | admin | Pull image | reference | POST `/api/{api_version}/server/{admin_path}/images/pulls` |
+| POST | `/server/{admin_path}/images/builds` | Build image | admin | Build image | source, tag | POST `/api/{api_version}/server/{admin_path}/images/builds` |
+| POST | `/server/{admin_path}/images/prunes` | Prune images | admin | Prune images | confirm | POST `/api/{api_version}/server/{admin_path}/images/prunes` |
+| POST | `/server/{admin_path}/images/{id}/tags` | Tag image | admin | Tag image | tag | POST `/api/{api_version}/server/{admin_path}/images/{id}/tags` |
+| POST | `/server/{admin_path}/images/{id}/delete` | Delete image | admin | Delete image | confirm | DELETE `/api/{api_version}/server/{admin_path}/images/{id}` |
+| GET | `/server/{admin_path}/images/registries` | Registries | admin | List and add | N/A | N/A |
+| POST | `/server/{admin_path}/images/registries` | Add registry | admin | Add registry | registry, credential | POST `/api/{api_version}/server/{admin_path}/images/registries` |
+| POST | `/server/{admin_path}/images/registries/{id}` | Save registry | admin | Save registry | fields | PATCH `/api/{api_version}/server/{admin_path}/images/registries/{id}` |
+| POST | `/server/{admin_path}/images/registries/{id}/delete` | Remove registry | admin | Remove registry | confirm | DELETE `/api/{api_version}/server/{admin_path}/images/registries/{id}` |
 
-**Additional admin sections:** `workspaces` (oversee running
-workspaces), `containers` (inspect and remove), `images` (images and
+**Additional admin sections:** `workspaces` (oversee workspaces and
+quotas), `containers` (inspect and remove), `images` (images, builds and
 registries).
 
 ### Homepage
 
 - **title**: Your development environment, in the browser
 - **description**: Self-hosted workspaces with editor, terminal and Git
-- **actions**: `workspaces` "Open workspaces" /workspaces (primary)
-- **sections**: `features` "What you get", items: `workspaces`
-  (isolated containers), `editor` (code intelligence built in), `git`
-  (full Git workflow), `devices` (phone to desktop)
+- **actions**: id `workspaces`, label "Open workspaces", url
+  `/workspaces` (primary)
+- **sections**:
+  - id `features`, title "What you get", items:
+    - id `workspaces`, "Workspaces": isolated containers per project
+    - id `editor`, "Editor": code intelligence built in
+    - id `git`, "Git": the full workflow in the browser
+    - id `devices`, "Any device": phone to large display
 
 ### UI components
 
 | Name | Block and elements | Variants and states |
 |------|--------------------|---------------------|
-| IDE layout | activity bar, sidebar (right), editor, panel (bottom) | phone: bar at bottom, sidebar and panel overlay |
-| File tree | item, icon, status | expanded, selected, modified |
-| Editor | gutter, lines, tabs | modified, read-only, focus mode |
-| Terminal panel | tabs, screen | active, exited, split |
+| ide | `.ide`, `.ide-activity-bar`, `.ide-sidebar`, `.ide-main`, `.ide-panel` | phone: bar at bottom, sidebar and panel overlay; `.ide--focus` |
+| file-tree | `.file-tree`, `.file-tree-item`, `.file-tree-status` | expanded, selected, modified |
+| editor | `.editor`, `.editor-tabs`, `.editor-gutter`, `.editor-body` | modified, read-only |
+| terminal | `.terminal`, `.terminal-tabs`, `.terminal-screen` | active, exited, split |
+| debugger | `.debugger`, `.debugger-stack`, `.debugger-variables` | running, paused, ended |
 
 ### JavaScript features
 
-| Feature | File | Page | User action | Why HTML and CSS cannot |
-|---------|------|------|-------------|-------------------------|
-| Code editor | static/js/components/editor.js | IDE | edit code | cursors, highlighting, completion |
-| Terminal | static/js/components/terminal.js | IDE | type commands | live two-way stream and screen control |
-| File tree actions | static/js/components/file-tree.js | IDE | drag and drop | no HTML equivalent |
-| Debugger | static/js/components/debugger.js | IDE | step through code | live two-way stream |
+| Feature | File | Page or component | User action | Why HTML and CSS cannot do it |
+|---------|------|-------------------|-------------|-------------------------------|
+| Code editor | `static/js/components/editor.js` | editor | edit code | cursors, live highlighting, completion |
+| Terminal | `static/js/components/terminal.js` | terminal | type commands | live two-way stream and screen control |
+| File drag and drop | `static/js/components/file-tree.js` | file-tree | drag files | no HTML equivalent |
+| Debugger | `static/js/components/debugger.js` | debugger | step through code | live two-way stream |
