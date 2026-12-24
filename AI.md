@@ -6055,7 +6055,7 @@ This software includes the following third-party libraries:
 | **BSD (2/3-clause)** | YES | Various libraries |
 | **ISC** | YES | Similar to MIT |
 | **MPL 2.0** | YES | Mozilla libraries |
-| **CDLA-Permissive-2.0** | YES (full agreement text) | `webpki-roots` (the root certificate data `reqwest` embeds) |
+| **CDLA-Permissive-2.0** | YES (full agreement text) | `webpki-root-certs` (the Mozilla root certificates the app loads into `reqwest`) |
 | **Public Domain/Unlicense** | Optional (recommended) | CC0, WTFPL |
 | **GPL / AGPL / LGPL** | Attribution and notices may be required, but they do not grant permission or satisfy other license conditions |
 
@@ -18094,7 +18094,7 @@ The root secret all other derived material hangs off. Without it, in-flight HMAC
 
 | Property | Detail |
 |----------|--------|
-| Length | 32 bytes (256 bits) of `rand::rngs::OsRng` |
+| Length | 32 bytes (256 bits) of `rand::rngs::SysRng` |
 | Generated | First start, before the setup token is shown. Stored in the primary database (`server.db` for a SQLite primary, the remote database otherwise) as the row `app_secrets.installation_secret`, base64-encoded. |
 | Scope | Cluster-wide. The first node generates it; subsequent nodes joining the cluster read it from the shared database (`app_secrets.installation_secret`, encrypted at rest, PART 34 → "Join Cluster Flow (Technical)" step 7). It NEVER appears in plaintext in a request, response, log, or admin UI. |
 | Used by | `{security_id}` HMAC (PART 11 → "Security Reports"); PGP private-key KDF (PART 11 → "GPG Keypair Management"); future derived material (cluster-internal request signing, cookie signing salts). |
@@ -18161,7 +18161,7 @@ The root secret all other derived material hangs off. Without it, in-flight HMAC
 
 | Use | Today | Risk | Required now | Moves when |
 |-----|-------|------|--------------|------------|
-| TLS key exchange | X25519 | A recorded session can be decrypted later | Rust: `rustls` with the `aws-lc-rs` provider and its `prefer-post-quantum` feature (`X25519MLKEM768` first, classical groups after it), on the listener and on every outbound client. The `ring` provider has no ML-KEM and `rustls` has deprecated it. `aws-lc-rs` vendors C, which the static-binary rule allows because its test is the binary: every release target still passes the static check ("Static Binary Rule"). It builds with the C compiler already in the toolchain image, without cmake and without the `fips` feature. Every crate that brings its own TLS uses the same provider: `sqlx` with `tls-rustls-aws-lc-rs`, `hickory-proto` with `dnssec-aws-lc-rs`, `reqwest` with `rustls-tls-webpki-roots-no-provider` (the app installs the provider once at start with `rustls::crypto::aws_lc_rs::default_provider().install_default()`), so the dependency tree has no `ring`: `cargo tree -i ring` prints nothing. This set was built together in `casjaysdev/rust:latest` as a `static-pie` musl binary with no `NEEDED` entry | Now |
+| TLS key exchange | X25519 | A recorded session can be decrypted later | Rust: `rustls` with the `aws-lc-rs` provider and its `prefer-post-quantum` feature (`X25519MLKEM768` first, classical groups after it), on the listener and on every outbound client. The `ring` provider has no ML-KEM and `rustls` has deprecated it. `aws-lc-rs` vendors C, which the static-binary rule allows because its test is the binary: every release target still passes the static check ("Static Binary Rule"). It builds with the C compiler already in the toolchain image, without cmake and without the `fips` feature. Every crate that brings its own TLS uses the same provider: `sqlx` with `tls-rustls-aws-lc-rs`, `hickory-proto` with `dnssec-aws-lc-rs`, `reqwest` 0.13 with `rustls-no-provider` (the app installs the provider once at start with `rustls::crypto::aws_lc_rs::default_provider().install_default()`), so the dependency tree has no `ring`: `cargo tree -i ring` prints nothing. This set was built together in `casjaysdev/rust:latest` as a `static-pie` musl binary with no `NEEDED` entry | Now |
 | TLS certificates (ACME) | Whatever the CA issues (RSA or ECDSA) | Forgery matters only once a quantum computer exists; nothing recorded is exposed | Nothing is pinned: the ACME client installs what the CA issues, and no code names a certificate algorithm | CAs issue post-quantum certificates and browsers accept them |
 | Security-report PGP keypair ("GPG Keypair Management") | Ed25519 + Curve25519 | Reports stay encrypted to it for the retention period, so they can be harvested | Keep it. The rotation already re-encrypts every stored body to the new key, so a move is a rotation | The project's OpenPGP library implements the OpenPGP post-quantum composite keys (ML-KEM with X25519, ML-DSA with Ed25519) |
 | Agent signed instructions ("Server-to-Agent Instructions") | Ed25519 (`alg: ed25519`) | Forgeable once a quantum computer exists | The envelope already names `alg` and `kid`; the agent accepts a closed list of algorithms. A post-quantum signature is added as a NEW `alg` value, introduced by a `key_rollover` signed with the current key, never by changing what `ed25519` means | The project's library ships a stable ML-DSA |
@@ -18664,7 +18664,7 @@ usr_ghi789...  "monitoring"   read       1 year
 | **Never store plaintext** | Store SHA-256 hash only (tokens are already random) |
 | **Show once** | Display full token only on creation |
 | **Store display metadata** | Keep the first 8 characters (`token_prefix`, `adm_a1b2`, for identification and logs) and the last 4 characters (`token_last4`) for display only. Neither can recover the token; both are written with `token_hash` at creation and rewritten on rotation. The masked display is the type prefix, bullets and the last 4 characters (`usr_••••••••••••••••••••••••XXXX`), read from `token_last4` and never from a decrypted value |
-| **Secure generation** | Use cryptographically secure random (`rand::rngs::OsRng`, 32 alphanumeric chars) |
+| **Secure generation** | Use cryptographically secure random (`rand::rngs::SysRng`, 32 alphanumeric chars) |
 
 ### Token Database Schema
 
@@ -20772,7 +20772,7 @@ security:
   encryption_key: "base64-encoded-32-byte-random-key"
 ```
 
-- Generated automatically on first run (32 bytes from `rand::rngs::OsRng` via the `rand` crate)
+- Generated automatically on first run (32 bytes from `rand::rngs::SysRng` via the `rand` crate, feature `sys_rng`)
 - Stored in `secrets.yml` (mode `0600`), never in `server.yml` or a drop-in ("Secrets File"); a copy of the key found in `server.yml` is moved to `secrets.yml` at the next start
 - Used to encrypt 2FA secrets and similar sensitive data
 - If lost, users must re-enroll 2FA
@@ -27693,9 +27693,9 @@ async fn resolve_vanity_url(state: &AppState, slug: &str) -> (&'static str, Stri
 ```rust
 // Vanity routes (lowest priority - registered last)
 let router = Router::new()
-    .route("/:slug", get(vanity_handler))
-    .route("/:slug/:sub", get(vanity_handler))
-    .route("/:slug/:sub/:item", get(vanity_handler));
+    .route("/{slug}", get(vanity_handler))
+    .route("/{slug}/{sub}", get(vanity_handler))
+    .route("/{slug}/{sub}/{item}", get(vanity_handler));
 ```
 
 **Custom Domain + Vanity URL (PART 36):**
@@ -60917,7 +60917,9 @@ Because the PROXY header is sent on every connection, the `HiddenServicePort` ta
 ```toml
 [dependencies]
 # HTTP client with SOCKS5 proxy support for Tor outbound
-reqwest = { version = "0.12", features = ["socks"] }
+reqwest = { version = "0.13", default-features = false, features = ["json", "socks", "rustls-no-provider"] }
+# Mozilla root certificates for tls_certs_only
+webpki-root-certs = "1"
 # Async runtime
 tokio = { version = "1", features = ["full"] }
 # Structured logging
@@ -67237,7 +67239,7 @@ fn generate_agent_command(server_url: &str, token: &str) -> String {
 The Org row, `--org` and `auth.org` exist only when the project implements organizations (PART 35); without them there is no `org_` token, no `--org` flag, no `auth.org` key and no `/orgs/{slug}/agents` route (it answers 404), and only the Admin and User rows apply.
 
 ```rust
-use rand::Rng;
+use rand::RngExt;
 
 #[derive(Debug, Clone, Copy)]
 pub enum AgentScope {
@@ -70307,7 +70309,7 @@ PATCH /api/{api_version}/users/settings/privacy
 **2FA at the shared login (one flow for Server Admins and Regular Users).** An account with 2FA enabled (an admin who enrolled TOTP or a passkey, or a user) does not get a session at the password step: the server creates a `Partial-session` that stores the account type resolved there (`admin` or `user`) and sends the browser to `/server/auth/2fa` (API: `data.requires_2fa` and `data.partial_token`). `POST /server/auth/2fa` and `POST /api/{api_version}/server/auth/2fa` take the partial token and the code; success consumes the partial session and issues the full session of that account type (cookie `admin_session` or `user_session`; API: `data.token`, `adm_` or `usr_`). `/server/auth/recovery/use` consumes a partial session the same way with a recovery key, issues the full session, returns `remaining_keys`, and sends the account to its own security page to re-enroll. A wrong code never reveals the account type and counts as a failed login attempt. An admin with no 2FA enrolled skips the step; enrolling is optional and happens after login on the profile security routes.
 
 **All one-shot tokens (`Reset`, `Verify`, `Invite`, `Tracking`, `Partial-session`) share the same construction:**
-- Generated from `rand::rngs::OsRng` (32 bytes → URL-safe base64 via the `base64` crate).
+- Generated from `rand::rngs::SysRng` (32 bytes → URL-safe base64 via the `base64` crate).
 - Stored ONLY as `SHA-256(token)` in DB. Plaintext exists in transit (URL/email) and in operator-side ephemeral state only.
 - Single-use unless explicitly noted (`Tracking token` is single-use-per-day).
 - Logged as `audit.{flow}_token_issued` and `audit.{flow}_token_consumed`. Token value itself is NEVER logged.
@@ -75400,7 +75402,7 @@ make docker
 - [ ] No hardcoded credentials in code
 - [ ] Passwords hashed with Argon2id (NEVER bcrypt for a new hash; a legacy bcrypt hash is only verified, then rehashed) — use `argon2` crate
 - [ ] Post-quantum readiness: 256-bit symmetric keys and hash outputs, hybrid TLS key exchange negotiated (in Rust: `rustls` with `aws-lc-rs`, `cargo tree -i ring` prints nothing, and the static check passes), an algorithm name on every signed or encrypted object ("Post-Quantum Readiness")
-- [ ] Session tokens are cryptographically random (`rand::rngs::OsRng`)
+- [ ] Session tokens are cryptographically random (`rand::rngs::SysRng`)
 - [ ] Session expiration enforced
 - [ ] CSRF protection on all forms
 - [ ] API authentication on all protected endpoints
