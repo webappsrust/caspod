@@ -46270,8 +46270,6 @@ This allows any port configuration without service file changes.
 ```ini
 [Unit]
 Description={project_name} service
-# Canonical docs URL (PART 30 item 7): written only when a docs host is configured and answers, otherwise omitted
-Documentation=https://{project_org}.github.io/{project_name}
 After=network-online.target
 Wants=network-online.target
 
@@ -46307,6 +46305,8 @@ ReadWritePaths=-/usr/local/bin
 [Install]
 WantedBy=multi-user.target
 ```
+
+**`Documentation=` line:** only when a docs host is configured and answers (PART 30 item 7), the generated unit adds `Documentation={docs_url}` (the canonical URL: Read the Docs, else GitHub Pages) after `Description=`. With no such host the unit has no `Documentation=` line.
 
 ### OpenRC (Alpine, Gentoo, Devuan)
 
@@ -46901,7 +46901,7 @@ COMMIT_ID := $(shell git rev-parse --short=7 HEAD 2>/dev/null || echo "N/A")
 #   2. Environment variable: OFFICIAL_SITE=<url>
 #   3. Empty (no public-site metadata configured)
 # NEVER infer from project name, domain, or any other source
-OFFICIAL_SITE := $(shell [ -f site.txt ] && cat site.txt || echo "${OFFICIAL_SITE:-}")
+OFFICIAL_SITE := $(shell [ -f site.txt ] && head -n 1 site.txt || echo "${OFFICIAL_SITE:-}")
 
 # Rust env vars passed to container for build-info embedding
 RUSTFLAGS_EXTRA ?=
@@ -76599,7 +76599,7 @@ Implement the required client, then any project-specific optional features:
 - [ ] All tests pass (`cargo test`)
 - [ ] All 7 platform builds succeed
 - [ ] Docker images build and run
-- [ ] Documentation published
+- [ ] Documentation published on every configured docs host that answers; with none configured, `docs host not configured` is reported as an owner follow-up, not a failed gate
 
 ---
 
