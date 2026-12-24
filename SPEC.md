@@ -10,7 +10,7 @@ IDEA.md features AI.md has no contract for. Everything else follows AI.md.
 
 ## Overrides
 
-Each applies only to the workspace IDE; every other page follows AI.md.
+The first three apply only to the workspace IDE.
 
 ### JavaScript on the IDE page
 
@@ -36,6 +36,19 @@ use their own WebSocket.
 `components/debugger.js` may each hold up to 800 non-blank,
 non-comment lines instead of 300. Editor and terminal libraries are
 vendored under `static/vendor/` as PART 16 requires.
+
+### Registration mode
+
+Overrides the `open` default (PART 34): `user.registration.mode`
+defaults to `private`. An operator may set `open`.
+
+### Build disk limit
+
+Overrides the enforcement method only (`docker run --storage-opt`,
+overlay2 on XFS): the built-in runtime enforces the `builds.*` disk limit.
+The limit covers all space a build can write, reaching it fails the build
+with `disk_limit`, and startup probes that it is enforced; if not, builds
+are refused with `disk_quota_unsupported`.
 
 ## Contracts
 
@@ -80,7 +93,8 @@ project-wide rows live in `server.db`.
   private ranges or the server.
 - A failed pull is retried 3 times with exponential backoff.
 - Image builds are a user-supplied-source build path and take the
-  `builds.*` configuration and limits of AI.md.
+  `builds.*` configuration and limits of AI.md, with the disk limit
+  enforced as above.
 
 ### Workspace lifecycle
 

@@ -112,7 +112,9 @@ maintainer_name: casjay
 
 ### Roles & permissions
 
-- **Visitor**: sees public pages and signs in; no workspace access
+- **Visitor**: sees public pages and signs in; no workspace access.
+  Accounts are invite-only by default: the administrator invites or
+  creates users, and may open public registration
 - **User**: creates and manages their own workspaces, files, terminals,
   snippets, templates and editor settings, within their quota
 - **Collaborator**: works inside a workspace shared with them; cannot
