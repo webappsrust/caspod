@@ -246,13 +246,15 @@ credentials, use the server for mining or attacks.
 
 **Instruction types:**
 
-| Type | Body |
-|------|------|
-| `workspace_apply` | workspace, image digest, limits, wanted state |
-| `workspace_delete` | workspace |
-| `workspace_backup` | workspace, backup |
-| `workspace_restore` | workspace, backup |
-| `image_prune` | age limit |
+| Type | Body | Safe to repeat |
+|------|------|----------------|
+| `workspace_apply` | `workspace` (id), `image` (digest), `cpus` (number), `memory_bytes`, `disk_bytes`, `processes` (integers), `state` (`ready`, `sleeping` or `hibernating`) | yes |
+| `workspace_delete` | `workspace` (id) | yes |
+| `workspace_backup` | `workspace` (id), `backup` (id) | yes |
+| `workspace_restore` | `workspace` (id), `backup` (id), `checksum` (SHA-256) | yes |
+| `image_prune` | `older_than_days` (integer, 1 or more) | yes |
+
+All fields are required and no others are accepted.
 
 ### API routes
 

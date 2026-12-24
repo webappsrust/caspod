@@ -91,9 +91,20 @@ project-wide rows live in `server.db`.
   IDEA.md. Outcomes go to `agents/outcomes`.
 - Live traffic uses the PART 33 streaming channel; the streams, frame
   format and limits are these.
-- Frames carry a workspace, a stream and data; streams are the messages
-  under WebSockets plus files and preview requests. Frames stay under
-  1 MiB; larger data is chunked.
+- A frame is a JSON object: `workspace`, `stream` (id), `kind`, `type`
+  and `data`. Kinds are `terminal`, `lsp`, `dap`, `exec`, `file`,
+  `preview` and `backup`; the first three carry the messages under
+  WebSockets.
+- `exec` runs one task or Git command in the workspace: `start {argv}`,
+  then `output {data}` and `exit {code}`.
+- `file`, `preview` and `backup` send `request`, then `chunk {seq, data}`
+  and `end {checksum}` or `error {code}`.
+- `open` and `close` start and end a stream. An unknown kind or a
+  workspace not on this agent closes the stream.
+- Frames stay under 1 MiB; larger data is chunked. At most 64 streams are
+  open per workspace.
+- Each report's `custom_metrics` carries free CPU, memory and disk and the
+  running workspace count, which placement uses.
 - Backups travel over the channel in chunks, are verified by checksum and
   are stored and encrypted by the server.
 - Git credentials are sent only when an operation needs them and are never
