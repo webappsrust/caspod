@@ -18,6 +18,7 @@ Planned:
 - Terminals, Git, tasks, debugging and live preview
 - DevContainer and Gitpod configuration support
 - Automatic sleep and hibernation of idle workspaces
+- Extra machines for running workspaces, through `caspod-agent`
 - Invite-only accounts by default, with per-user quotas
 
 ## Production

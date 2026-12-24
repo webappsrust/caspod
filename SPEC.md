@@ -56,6 +56,13 @@ The limit covers all space a build can write, reaching it fails the build
 with `disk_limit`, and startup probes that it is enforced; if not, builds
 are refused with `disk_quota_unsupported`.
 
+### Agent channel
+
+Overrides "anything the server delivers to an agent is a signed
+instruction" (PART 33): terminal input, file operations, language server,
+debug and preview traffic travel unsigned over the agent channel. It acts
+only inside a workspace that a signed instruction created on that agent.
+
 ## Contracts
 
 ### Storage
@@ -65,7 +72,7 @@ project-wide rows live in `server.db`.
 
 | Table | Database | Holds |
 |-------|----------|-------|
-| `workspaces` | users | name, project type, state, priority, limits, activity |
+| `workspaces` | users | name, project type, state, priority, limits, activity, `agent_id` (empty: the server) |
 | `workspace_collaborators` | users | workspace, invited user, time |
 | `workspace_backups` | users | workspace, file, size, checksum, time |
 | `workspace_usage` | users | samples, kept 30 days |
@@ -82,6 +89,27 @@ project-wide rows live in `server.db`.
   backups under the backup directory (PART 22), encrypted.
 - Secrets are encrypted at rest with a key from `secrets.yml`, and are
   never returned or logged.
+
+### Agent
+
+- The agent runs the same container runtime, language tools and preview
+  forwarding as the server, under the same rules.
+- Lifecycle changes are PART 33 signed instructions of the types in
+  IDEA.md. Outcomes go to `agents/outcomes`.
+- The agent opens `agents/channel` over TLS with its token and keeps it
+  open, reconnecting with backoff. The server checks user membership
+  before relaying; the agent accepts only workspaces placed on it.
+- Frames carry a workspace, a stream and data; streams are the messages
+  under WebSockets plus files and preview requests. Frames stay under
+  1 MiB; larger data is chunked.
+- Backups travel over the channel in chunks, are verified by checksum and
+  are stored and encrypted by the server.
+- Git credentials are sent only when an operation needs them and are never
+  written to the agent's disk.
+- Terminal opens, commands run by tasks and every instruction are audited.
+- `channel` and `outcomes` are reserved agent names.
+- An offline agent's workspaces answer `503`; nothing is moved. A new
+  workspace is refused when no machine has capacity.
 
 ### Container runtime
 

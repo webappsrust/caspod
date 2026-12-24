@@ -30,6 +30,8 @@ maintainer_name: casjay
 
 ### Product scope & non-goals
 
+Component: agent
+
 **Target users:**
 - Developers working from any device, including phones and tablets
 - Small teams sharing one self-hosted development server
@@ -76,6 +78,8 @@ maintainer_name: casjay
 - **Scheduling**: idle workspaces move to sleeping, then hibernating,
   then removed, with a warning before each step; workspace priority
   lengthens or shortens those times
+- **Extra machines**: an operator can add machines that run workspaces;
+  users work with them exactly as with local ones
 - **Resource control**: per-workspace and server-wide CPU, memory, disk,
   process and port limits, and per-user quotas with fair sharing
 - **Sharing**: a workspace owner may invite collaborators; off by default
@@ -107,6 +111,8 @@ maintainer_name: casjay
 - Desktop or native mobile applications
 - Machine-learning driven scheduling or predictive scaling
 - Real-time co-editing of one file by several people
+- Moving a workspace between machines, or restarting it elsewhere when
+  its machine is offline
 
 **Data sources:**
 - Users' own files and Git repositories
@@ -122,7 +128,7 @@ maintainer_name: casjay
 - **Collaborator**: works inside a workspace shared with them; cannot
   delete it, change its limits or share it further
 - **Server administrator**: manages the instance, user quotas, images,
-  registries and running workspaces; does not open users' files or
+  registries, extra machines and running workspaces; does not open users' files or
   terminals
 
 Regular user accounts and workspace sharing need multi-user support
@@ -134,6 +140,8 @@ Regular user accounts and workspace sharing need multi-user support
   limits, last activity. Private to the owner and collaborators.
 - **Workspace content**: files, Git history, terminal output, task and
   debug logs. Sensitive: source code and possibly secrets.
+- **Machine assignment**: the agent a workspace runs on; none means the
+  server itself.
 - **Collaborator grant**: workspace, user, when granted.
 - **Image**: name, tags, size, source registry, last used.
 - **Registry credential**: registry, username, secret. Secret.
@@ -163,6 +171,9 @@ Regular user accounts and workspace sharing need multi-user support
   workspace, never on the host; if one is unavailable, that feature is
   disabled and editing continues
 - **Package registries** reached from a workspace: untrusted
+- **Extra machines**: enrolled by an administrator and trusted only with
+  the workspaces placed on them; if one is offline its workspaces are
+  unavailable and others keep working
 
 **Third-party services** (only those a user or operator actually uses):
 
@@ -194,16 +205,40 @@ credentials, use the server for mining or attacks.
 | Resource exhaustion, mining | Limits, quotas, idle handling |
 | Attacks from a workspace on internal networks | Isolated container network; internal ranges blocked |
 | Malicious web content in previews | Previews isolated from the Caspod session |
+| Stolen agent token | Access only to that machine's workspaces; revocable |
+| Compromised server or connection driving a machine | Signed instructions; nothing runs outside a workspace |
 | Secrets leaking into logs or backups | Secrets never logged; backups encrypted |
 
 ### Security decisions & exceptions
 
 - Users run arbitrary code by design; isolation is per workspace.
 - Workspaces run without server privileges (AI.md PART 24).
+- The agent can run commands inside workspaces, never on its host.
 - Project lifecycle commands (for example post-create) run only inside
   the workspace container.
 - Running containers without root may limit some runtime features; any
   need for more host privilege is a SPEC.md exception, not an assumption.
+
+### Agent
+
+- **Purpose**: run workspaces on extra machines
+- **Direction**: `both`
+- **Listens**: nothing; the agent connects out to the server
+- **agent_privileges**: `service-user`
+- **placement**: `host`
+- **Scope**: administrator only
+- A workspace is placed on the online machine, or the server itself, with
+  the most free capacity
+
+**Instruction types:**
+
+| Type | Body |
+|------|------|
+| `workspace_apply` | workspace, image digest, limits, wanted state |
+| `workspace_delete` | workspace |
+| `workspace_backup` | workspace, backup |
+| `workspace_restore` | workspace, backup |
+| `image_prune` | age limit |
 
 ### API routes
 
@@ -319,6 +354,13 @@ collaborator. Message formats are in SPEC.md.
 | GET | `/api/{api_version}/git-credentials` | user | List, without secrets | - / credentials |
 | POST | `/api/{api_version}/git-credentials` | user | Add | host, username, token / credential |
 | DELETE | `/api/{api_version}/git-credentials/{id}` | user | Remove | - / result |
+
+**Agent** (machine only, agent token):
+
+| Method | Path | Auth | Purpose | Request / response |
+|--------|------|------|---------|--------------------|
+| GET | `/api/{api_version}/server/{admin_path}/agents/channel` | agent | WebSocket upgrade | workspace streams / streams |
+| POST | `/api/{api_version}/server/{admin_path}/agents/outcomes` | agent | Instruction result | seq, status, reason / result |
 
 **Administration:**
 
