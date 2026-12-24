@@ -104,6 +104,18 @@ project-wide rows live in `server.db`.
   them answer `503`; nothing is placed or moved. A new workspace is
   refused when no machine has capacity.
 
+### Users' machines
+
+- A user agent is placed only workspaces its owner owns; the server checks
+  ownership on placement and on every outcome, report and stream frame.
+- Choosing another user's machine answers `404`.
+- Its output is handled as untrusted input: bounded, validated and escaped.
+- Shared registry credentials and collaborators' Git credentials are never
+  sent to it. A collaborator's Git operation needing credentials is
+  refused there.
+- Images it needs from a private registry use the owner's own credentials.
+- Its backups count against the owner's server disk quota.
+
 ### Container runtime
 
 - Runs OCI images without an external engine and without root.

@@ -78,8 +78,9 @@ Component: agent
 - **Scheduling**: idle workspaces move to sleeping, then hibernating,
   then removed, with a warning before each step; workspace priority
   lengthens or shortens those times
-- **Extra machines**: an operator can add machines that run workspaces;
-  users work with them exactly as with local ones
+- **Extra machines**: an operator can add shared machines that run
+  workspaces, and users can add their own for their own workspaces;
+  work on them is the same as on the server
 - **Resource control**: per-workspace and server-wide CPU, memory, disk,
   process and port limits, and per-user quotas with fair sharing
 - **Sharing**: a workspace owner may invite collaborators; off by default
@@ -124,11 +125,11 @@ Component: agent
   Accounts are invite-only by default: the administrator invites or
   creates users, and may open public registration
 - **User**: creates and manages their own workspaces, files, terminals,
-  snippets, templates and editor settings, within their quota
+  snippets, templates, editor settings and own machines, within their quota
 - **Collaborator**: works inside a workspace shared with them; cannot
   delete it, change its limits or share it further
 - **Server administrator**: manages the instance, user quotas, images,
-  registries, extra machines and running workspaces; does not open users' files or
+  registries, shared machines and running workspaces; does not open users' files or
   terminals
 
 Regular user accounts and workspace sharing need multi-user support
@@ -171,8 +172,12 @@ Regular user accounts and workspace sharing need multi-user support
   workspace, never on the host; if one is unavailable, that feature is
   disabled and editing continues
 - **Package registries** reached from a workspace: untrusted
-- **Extra machines**: enrolled by an administrator and trusted only with
-  the workspaces placed on them; if one cannot reach the server its
+- **Shared machines**: enrolled by an administrator and trusted only with
+  the workspaces placed on them
+- **Users' machines**: untrusted; they hold only their owner's
+  workspaces, and nothing they send is trusted. The owner of a machine can
+  read everything on it, which collaborators are told
+- **Offline machines**: if one cannot reach the server its
   workspaces keep running but cannot be opened, and others keep working
 
 **Third-party services** (only those a user or operator actually uses):
@@ -206,6 +211,8 @@ credentials, use the server for mining or attacks.
 | Attacks from a workspace on internal networks | Isolated container network; internal ranges blocked |
 | Malicious web content in previews | Previews isolated from the Caspod session |
 | Stolen agent token | Access only to that machine's workspaces; revocable |
+| User's machine faking results or data | Accepted only for its owner's workspaces; checked like user input |
+| User's machine collecting others' secrets | No shared registry secrets or collaborator credentials sent to it |
 | Compromised server or connection driving a machine | Signed instructions; nothing runs outside a workspace |
 | Secrets leaking into logs or backups | Secrets never logged; backups encrypted |
 
@@ -229,9 +236,13 @@ credentials, use the server for mining or attacks.
 - **Listens**: nothing; the agent connects out to the server
 - **agent_privileges**: `service-user`
 - **placement**: `host`
-- **Scope**: administrator only
-- A workspace is placed on the online machine, or the server itself, with
-  the most free capacity
+- **Scope**: administrator (shared machines) and user (own machines)
+- A user's machine runs only workspaces that user owns
+- The owner may choose the server or one of their own machines; otherwise
+  the workspace goes to the server or shared machine with the most free
+  capacity
+- On their own machine a user's CPU, memory and disk quotas do not apply;
+  the workspace count quota does
 
 **Instruction types:**
 
@@ -253,7 +264,7 @@ collaborator. Message formats are in SPEC.md.
 | Method | Path | Auth | Purpose | Request / response |
 |--------|------|------|---------|--------------------|
 | GET | `/api/{api_version}/workspaces` | user | List own and shared | - / workspaces |
-| POST | `/api/{api_version}/workspaces` | user | Create or clone | name, repository, image or source workspace / workspace |
+| POST | `/api/{api_version}/workspaces` | user | Create or clone | name, repository, image or source workspace, machine / workspace |
 | GET | `/api/{api_version}/workspaces/{id}` | member | Details and state | - / workspace |
 | PATCH | `/api/{api_version}/workspaces/{id}` | owner | Rename, priority, limits, state | changed fields / workspace |
 | DELETE | `/api/{api_version}/workspaces/{id}` | owner | Delete | - / result |
@@ -363,6 +374,7 @@ collaborator. Message formats are in SPEC.md.
 | Method | Path | Auth | Purpose | Request / response |
 |--------|------|------|---------|--------------------|
 | POST | `/api/{api_version}/server/{admin_path}/agents/outcomes` | agent | Instruction result | seq, status, reason / result |
+| POST | `/api/{api_version}/users/agents/outcomes` | agent | Instruction result, user's machine | seq, status, reason / result |
 
 **Administration:**
 
@@ -392,7 +404,7 @@ collaborator. Message formats are in SPEC.md.
 |--------|------|----------------|------|---------|-------------|------------------|
 | GET | `/workspaces` | Dashboard | user | List workspaces | N/A | N/A |
 | GET | `/workspaces/new` | New workspace | user | Creation form | N/A | N/A |
-| POST | `/workspaces` | Create workspace | user | Create workspace | name, source, image | POST `/api/{api_version}/workspaces` |
+| POST | `/workspaces` | Create workspace | user | Create workspace | name, source, image, machine | POST `/api/{api_version}/workspaces` |
 | GET | `/workspaces/{id}` | IDE | member | Editor, files, terminals, tasks, debugger, preview, search | N/A | N/A |
 | GET | `/workspaces/{id}/files/{*path}` | File | member | View and edit one file | N/A | N/A |
 | POST | `/workspaces/{id}/files/{*path}` | Save file | member | Save file | content, revision | PUT `/api/{api_version}/workspaces/{id}/files/{*path}` |
