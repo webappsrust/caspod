@@ -42,6 +42,12 @@ vendored under `static/vendor/` as PART 16 requires.
 Overrides the `open` default (PART 34): `user.registration.mode`
 defaults to `private`. An operator may set `open`.
 
+### Build defaults
+
+Overrides the `builds.*` defaults: disk `20g` (not `4g`), memory `4g`
+(not `2g`), CPUs `2` (not `1`), timeout `30m` (not `15m`). The process
+limit keeps its default.
+
 ### Build disk limit
 
 Overrides the enforcement method only (`docker run --storage-opt`,

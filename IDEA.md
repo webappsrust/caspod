@@ -97,6 +97,8 @@ maintainer_name: casjay
 - A workspace marked critical is never removed automatically
 - A backup is taken before hibernation and before removal
 - Default workspace image: Alpine Linux
+- Image builds: 20 GB of disk, 4 GB of memory, 2 CPUs and 30 minutes by
+  default
 - Editor defaults: 2-space indent, wrap at 160 columns, dark theme
 
 **Non-goals:**
