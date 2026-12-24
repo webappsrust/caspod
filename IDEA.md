@@ -214,6 +214,11 @@ credentials, use the server for mining or attacks.
 - Users run arbitrary code by design; isolation is per workspace.
 - Workspaces run without server privileges (AI.md PART 24).
 - The agent can run commands inside workspaces, never on its host.
+- Terminal and file traffic to an extra machine is not signed
+  instruction by instruction, because interactive work must be immediate.
+  The risk is accepted: it reaches only workspaces, never the machine.
+- An IDE is interactive by nature: the terminal and debugger need
+  JavaScript and a live two-way connection.
 - Project lifecycle commands (for example post-create) run only inside
   the workspace container.
 - Running containers without root may limit some runtime features; any
