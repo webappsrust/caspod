@@ -204,3 +204,8 @@ if that fails, the feature reports `tool_unavailable`.
   allow-scripts allow-forms`, so it has no access to the Caspod origin.
 - The preview URL is `/previews/{token}/{*path}`. It holds a random token, valid while the preview runs.
   Caspod cookies and `Authorization` are never forwarded.
+
+## App reset
+
+app_reset: true
+set_by: specification
